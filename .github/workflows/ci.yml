@@ -46,8 +46,8 @@ jobs:
     timeout-minutes: 75
     env:
       PYTHON: python
-      # The exploit suite prints only pass/fail/skip counts to this public log (scripts/verify-all.sh);
-      # its full output goes to runtime/exploits-detail.txt, uploaded below with a short retention.
+      # The exploit suite prints only pass/fail/skip counts to this public log, plus, per failure, its
+      # finding id and which numbered check failed (scripts/verify-all.sh, lab/exploit_summary.py).
       PYTEST_ADDOPTS: --tb=line
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

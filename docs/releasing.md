@@ -13,8 +13,8 @@ A checklist for cutting a release of the lab and its published images. It assume
    - `python -m pytest tests/unit -q -W error`
    - `python -m lab.precommit --all`
    - `actionlint` (if installed)
-   - `scripts/verify-all.sh --build` (Git Bash on Windows). It prints only counts for the exploit suite;
-     read `runtime/exploits-detail.txt` if anything failed.
+   - `scripts/verify-all.sh --build` (Git Bash on Windows). It prints only counts for the exploit suite
+     (and which numbered check failed); read `runtime/exploits-detail.txt` if anything failed.
 5. Push `main` and wait for the `ci` workflow to finish green on GitHub Actions (both the `unit` and the
    `live` jobs). Do not tag a commit whose CI has not passed.
 

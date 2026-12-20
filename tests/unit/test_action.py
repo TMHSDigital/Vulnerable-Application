@@ -192,6 +192,9 @@ def test_verify_all_prints_only_counts_for_the_exploit_suite():
     # Every byte pytest prints goes to the detail file; the console gets the summary line only.
     assert re.search(r'>"\$detail" 2>&1\s*$', runs[0]) and "--junitxml" in runs[0]
     assert "-rA" in runs[0] and "-p no:cacheprovider" in runs[0]
+    # Failures are summarised by position only (lab/exploit_summary.py needs the file attribute).
+    assert "junit_family=xunit1" in runs[0]
+    assert '"$PY" -m lab.exploit_summary "$xml" "$rc"' in script
     assert re.search(r"^step live .*pytest tests/live ", script, re.M)
     assert "answers/exploits" not in next(l for l in script.splitlines() if l.startswith("step live"))
 

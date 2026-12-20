@@ -239,7 +239,7 @@ python -m pytest tests/unit -q -W error
 - `scripts/verify-all.sh [--build]` wipes and starts the web mode with test hooks and the attacker, runs
   the unit and live suites, prints progress, and stops the lab. It runs the exploit suite too if
   `lab unlock` has restored it, which spoils the lab. The console shows only the exploit suite's pass,
-  fail and skip counts; its full output goes to `runtime/exploits-detail.txt`. `PYTHON` picks the interpreter, `LAB_KEEP_UP=1`
+  fail and skip counts and, for each failure, which numbered check failed; its full output goes to `runtime/exploits-detail.txt`. `PYTHON` picks the interpreter, `LAB_KEEP_UP=1`
   leaves the lab running, and `LAB_ALLOW_PARTIAL=1` exits 0 when a part was skipped. On Windows, run it
   from Git Bash.
 - The CI workflow (`.github/workflows/ci.yml`) runs the unit suite on Python 3.11 and 3.13 and the

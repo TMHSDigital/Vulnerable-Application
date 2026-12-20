@@ -1,7 +1,8 @@
 #!/bin/sh
 # Whole-estate check: wipe and start the web profile (with test hooks and the attacker container),
 # run the unit and live suites, print progress, then stop the lab. The exploit suite prints counts
-# only; its full output is written to runtime/exploits-detail.txt (and runtime/exploits.xml).
+# and, per failure, only which numbered check failed; its full output is written to
+# runtime/exploits-detail.txt (and runtime/exploits.xml).
 #
 # Usage: scripts/verify-all.sh [--build]
 #   --build              build every image from this checkout (CI does this) instead of pulling the
@@ -107,31 +108,16 @@ step unit "$PY" -m pytest tests/unit -q -W error
 export LAB_LIVE=1
 step live "$PY" -m pytest tests/live -q -rs --ignore=tests/live/test_budget.py
 
-# The exploit suite is answer material: the console gets counts only (no test ids, tracebacks or
-# messages). Everything else goes to runtime/exploits-detail.txt and runtime/exploits.xml.
+# The exploit suite is answer material: the console gets counts, and for each failure only its
+# finding id and which numbered check failed (lab/exploit_summary.py: no test names, tracebacks,
+# messages or values). Everything else goes to runtime/exploits-detail.txt and runtime/exploits.xml.
 exploits() {
     detail=runtime/exploits-detail.txt
     xml=runtime/exploits.xml
     rm -f "$detail" "$xml"
-    "$PY" -m pytest answers/exploits -rA --tb=long -p no:cacheprovider --junitxml="$xml" >"$detail" 2>&1
+    "$PY" -m pytest answers/exploits -rA --tb=long -p no:cacheprovider -o junit_family=xunit1 --junitxml="$xml" >"$detail" 2>&1
     rc=$?
-    "$PY" - "$xml" "$rc" <<'PYEOF'
-import sys
-import xml.etree.ElementTree as ET
-
-path, rc = sys.argv[1], sys.argv[2]
-try:
-    root = ET.parse(path).getroot()
-except (OSError, ET.ParseError):
-    print(f"exploits: no results (pytest exit {rc}); details in runtime/exploits-detail.txt")
-    sys.exit(0)
-suites = [root] if root.tag == "testsuite" else list(root.iter("testsuite"))
-total = sum(int(s.get("tests", 0)) for s in suites)
-failed = sum(int(s.get("failures", 0)) + int(s.get("errors", 0)) for s in suites)
-skipped = sum(int(s.get("skipped", 0)) for s in suites)
-print(f"exploits: {total - failed - skipped} passed, {failed} failed, {skipped} skipped; "
-      "details in runtime/exploits-detail.txt")
-PYEOF
+    "$PY" -m lab.exploit_summary "$xml" "$rc"
     return "$rc"
 }
 if [ -d answers/exploits ]; then
