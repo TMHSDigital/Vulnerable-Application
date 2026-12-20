@@ -1,0 +1,22 @@
+{
+  "name": "northgate-shop",
+  "version": "2.3.0",
+  "private": true,
+  "description": "Northgate Supply Co. online shop",
+  "author": "TMHSDigital",
+  "license": "MIT",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "build": "node scripts/build-assets.js"
+  },
+  "dependencies": {
+    "cookie-parser": "1.4.7",
+    "ejs": "3.1.10",
+    "express": "4.21.2",
+    "jsonwebtoken": "8.5.1",
+    "nodemailer": "6.9.16",
+    "pg": "8.13.1",
+    "pg-format": "1.0.4"
+  }
+}

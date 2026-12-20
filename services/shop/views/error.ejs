@@ -1,0 +1,15 @@
+<%- include('partials/header', { title: 'Error' }) %>
+<h1><%= status === 404 ? 'Not found' : 'Sorry, something went wrong' %></h1>
+<p><%= message %></p>
+<% if (typeof stack !== 'undefined' && stack) { %>
+<section class="debug">
+  <h2>Diagnostics</h2>
+  <pre><%= stack %></pre>
+  <table class="list">
+  <% Object.keys(details).forEach(function (k) { %>
+    <tr><th><%= k %></th><td><code><%= details[k] %></code></td></tr>
+  <% }) %>
+  </table>
+</section>
+<% } %>
+<%- include('partials/footer') %>

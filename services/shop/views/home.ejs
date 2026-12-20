@@ -1,0 +1,19 @@
+<%- include('partials/header', { title: 'Home' }) %>
+<section class="hero">
+  <h1>Everything for the job, delivered to site.</h1>
+  <p>Fixings, tools and workwear for trade and DIY. Free delivery on orders over &pound;50.</p>
+  <a class="button" href="/products">Browse the catalogue</a>
+</section>
+<h2>Popular right now</h2>
+<ul class="grid">
+<% featured.forEach(function (p) { %>
+  <li class="card"><a href="/products/<%= p.id %>"><strong><%= p.name %></strong></a><span class="muted"><%= p.category %></span><span class="price"><%= money(p.price_cents) %></span></li>
+<% }) %>
+</ul>
+<h2>Departments</h2>
+<ul class="chips">
+<% categories.forEach(function (c) { %>
+  <li><a href="/products?category=<%= encodeURIComponent(c.category) %>"><%= c.category %> (<%= c.n %>)</a></li>
+<% }) %>
+</ul>
+<%- include('partials/footer') %>

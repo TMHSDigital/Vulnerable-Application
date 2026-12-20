@@ -1,0 +1,17 @@
+<%- include('partials/header', { title: 'Your perks' }) %>
+<h1>Your perks</h1>
+<p>You are on the <strong><%= tier %></strong> tier.</p>
+<ul class="perks">
+<% perks.forEach(function (p) { %>
+  <li><strong><%= p.title %></strong> <span class="muted">(<%= p.tier %>)</span><br><%= p.detail %></li>
+<% }) %>
+</ul>
+<% if (staffPerks.length) { %>
+<h2>Staff benefits</h2>
+<ul class="perks">
+<% staffPerks.forEach(function (p) { %>
+  <li><strong><%= p.title %></strong><br><code><%= p.code %></code></li>
+<% }) %>
+</ul>
+<% } %>
+<%- include('partials/footer') %>

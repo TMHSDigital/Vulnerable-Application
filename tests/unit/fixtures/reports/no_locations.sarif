@@ -1,0 +1,12 @@
+{
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {"driver": {"name": "example-scanner"}},
+      "results": [
+        {"ruleId": "CWE-89", "message": {"text": "No location at all"}},
+        {"ruleId": "X1", "message": {"text": "Empty locations"}, "locations": []}
+      ]
+    }
+  ]
+}

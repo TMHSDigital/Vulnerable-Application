@@ -1,0 +1,16 @@
+<%- include('partials/header', { title: 'Wishlist' }) %>
+<h1>Wishlist</h1>
+<p>Save links to products you like, from us or anywhere else. We fetch a short preview for you.</p>
+<% if (error) { %><p class="error"><%= error %></p><% } %>
+<form method="post" action="/account/wishlist" class="inline">
+  <input type="url" name="url" placeholder="https://" aria-label="Link" required>
+  <button type="submit">Save link</button>
+</form>
+<% items.forEach(function (i) { %>
+  <div class="card wide">
+    <p><a href="<%= i.url %>" rel="nofollow noopener"><strong><%= i.title %></strong></a></p>
+    <p class="muted"><%= i.summary %></p>
+    <form method="post" action="/account/wishlist/<%= i.id %>/delete"><button type="submit" class="link">Remove</button></form>
+  </div>
+<% }) %>
+<%- include('partials/footer') %>

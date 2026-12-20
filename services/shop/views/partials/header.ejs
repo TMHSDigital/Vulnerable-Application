@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title><%= typeof title !== 'undefined' ? title + ' | ' : '' %>Northgate Supply Co.</title>
+<link rel="icon" href="<%= assetBase %>/favicon.ico">
+<link rel="stylesheet" href="<%= assetBase %>/static/css/site.css">
+<script src="<%= assetBase %>/static/js/app.js" defer></script>
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="/">Northgate <span>Supply Co.</span></a>
+    <form class="search" action="/search" method="get" role="search">
+      <input type="search" name="q" placeholder="Search tools, fixings, paint..." aria-label="Search">
+      <button>Search</button>
+    </form>
+    <nav>
+      <a href="/products">Shop</a>
+      <a href="/cart">Basket</a>
+      <% if (user) { %>
+        <a href="/account">My account</a>
+        <% if (user.role === 'admin') { %><a href="/admin">Admin</a><% } %>
+        <a href="/logout">Sign out</a>
+      <% } else { %>
+        <a href="/login">Sign in</a>
+      <% } %>
+    </nav>
+  </div>
+</header>
+<main class="wrap">

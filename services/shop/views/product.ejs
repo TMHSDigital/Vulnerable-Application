@@ -1,0 +1,38 @@
+<%- include('partials/header', { title: product.name }) %>
+<article class="product">
+  <h1><%= product.name %></h1>
+  <p class="muted"><%= product.sku %> &middot; <%= product.category %> &middot; Supplied by <%= product.supplier %></p>
+  <p><%= product.description %></p>
+  <p class="price"><%= money(product.price_cents) %></p>
+  <p><%= product.stock > 0 ? product.stock + ' in stock at the Ashford depot' : 'Out of stock' %></p>
+  <form method="post" action="/cart/items" class="inline">
+    <input type="hidden" name="product_id" value="<%= product.id %>">
+    <label>Qty <input type="number" name="qty" value="1" min="1" max="99"></label>
+    <button type="submit">Add to basket</button>
+  </form>
+</article>
+<section class="reviews">
+  <h2>Reviews</h2>
+  <% if (posted) { %><p class="notice">Thanks! Your review will appear once our team has checked it.</p><% } %>
+  <% if (!reviews.length) { %><p>No reviews yet.</p><% } %>
+  <% reviews.forEach(function (r) { %>
+    <div class="review">
+      <p><strong><%= r.title %></strong> <span class="stars"><%= '\u2605'.repeat(r.rating) %></span></p>
+      <div class="body"><%- r.body_html || '<p>' + escapeText(r.body) + '</p>' %></div>
+      <p class="muted"><%= r.full_name %></p>
+    </div>
+  <% }) %>
+  <% if (user) { %>
+  <h3>Write a review</h3>
+  <form method="post" action="/products/<%= product.id %>/reviews" class="stack">
+    <label>Rating <select name="rating"><option>5</option><option>4</option><option>3</option><option>2</option><option>1</option></select></label>
+    <label>Title <input name="title" maxlength="120" required></label>
+    <label>Your review <textarea name="body" rows="5" maxlength="4000"></textarea></label>
+    <p class="muted">You can use **bold**, *italic* and [links](https://example.com "title").</p>
+    <button type="submit">Submit review</button>
+  </form>
+  <% } else { %>
+  <p><a href="/login?next=/products/<%= product.id %>">Sign in</a> to write a review.</p>
+  <% } %>
+</section>
+<%- include('partials/footer') %>

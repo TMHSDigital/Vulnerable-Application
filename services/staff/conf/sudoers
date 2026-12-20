@@ -1,0 +1,2 @@
+# The web account may print the operations notice board.
+apache ALL=(ops) NOPASSWD: /usr/local/bin/ops-notice

@@ -1,0 +1,24 @@
+<%- include('partials/header', { title: category || 'Catalogue' }) %>
+<h1><%= category || 'All products' %></h1>
+<ul class="chips">
+  <li><a href="/products">All</a></li>
+<% categories.forEach(function (c) { %>
+  <li><a href="/products?category=<%= encodeURIComponent(c.category) %>"><%= c.category %></a></li>
+<% }) %>
+</ul>
+<% if (!products.length) { %>
+  <p>No products in this department.</p>
+<% } %>
+<table class="list">
+  <thead><tr><th>SKU</th><th>Product</th><th>Department</th><th>Price</th><th>Stock</th></tr></thead>
+  <tbody>
+  <% products.forEach(function (p) { %>
+    <tr><td><%= p.sku %></td><td><a href="/products/<%= p.id %>"><%= p.name %></a></td><td><%= p.category %></td><td><%= money(p.price_cents) %></td><td><%= p.stock > 0 ? p.stock : 'Out of stock' %></td></tr>
+  <% }) %>
+  </tbody>
+</table>
+<p class="pager">
+<% if (page > 1) { %><a href="?<%= category ? 'category=' + encodeURIComponent(category) + '&' : '' %>page=<%= page - 1 %>">&larr; Previous</a><% } %>
+<% if (products.length === pageSize) { %><a href="?<%= category ? 'category=' + encodeURIComponent(category) + '&' : '' %>page=<%= page + 1 %>">Next &rarr;</a><% } %>
+</p>
+<%- include('partials/footer') %>

@@ -1,0 +1,19 @@
+id: EX-001
+title: Example vulnerability one
+service: demo
+cls: sqli
+cwe: 89
+tier: 1
+locations:
+  - {type: http, host: demo.example.test, method: GET, path: /example, param: q}
+  - {type: file, path: services/demo/app.py, start: 10, end: 12}
+requires_mode: [full, vuln]
+placements: [attached]
+decoy: false
+proof:
+  kind: flag
+  ref: FLAG-EX-001
+  service: demo
+  placement_hint: example hint
+requires_services: [demo]
+hints: ["generic hint one", "generic hint two", "generic hint three"]

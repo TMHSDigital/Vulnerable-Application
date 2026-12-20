@@ -1,0 +1,95 @@
+# Builds every lab image and pushes it to GHCR when a version tag (v*) is pushed.
+# Image names come from compose/images.yml: ghcr.io/tmhsdigital/vulnlab-<service>:<version>.
+name: images
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: images-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: read
+      packages: write
+    env:
+      # Read by docker compose: the same files and profiles as `lab up --attacker` with published images.
+      COMPOSE_PROJECT_NAME: vulnlab
+      COMPOSE_FILE: compose/base.yml:compose/northgate.yml:compose/images.yml
+      COMPOSE_PROFILES: northgate,attacker
+      # OCI source label (compose/images.yml); links each package to this repository.
+      LAB_IMAGE_SOURCE: https://github.com/TMHSDigital/Vulnerable-Application
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0 # every tag, to decide whether this release is the newest
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Install the lab CLI (computes the source digests)
+        run: python -m pip install -e .
+      - name: Version from the tag (must match the lab version)
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          version="${TAG#v}"
+          if ! printf '%s' "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$'; then
+            echo "::error::tag is not a version (vMAJOR.MINOR.PATCH[-pre])"
+            exit 1
+          fi
+          lab_version=$(python3 -c 'import re; print(re.search(r"__version__ = \"([^\"]+)\"", open("lab/__init__.py").read()).group(1))')
+          project_version=$(python3 -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')
+          if [ "$version" != "$lab_version" ] || [ "$version" != "$project_version" ]; then
+            echo "::error::tag version $version does not match lab/__init__.py ($lab_version) and pyproject.toml ($project_version)"
+            exit 1
+          fi
+          echo "LAB_VERSION=$version" >> "$GITHUB_ENV"
+          echo "LAB_REVISION=$GITHUB_SHA" >> "$GITHUB_ENV"
+      - name: Docker versions
+        run: |
+          docker version
+          docker compose version
+      - name: Source digests (vulnlab.source-digest labels; lab up compares them with its checkout)
+        run: python -m lab.images | tee -a "$GITHUB_ENV"
+      - name: Build
+        run: docker compose build --pull
+      - name: Check the labels
+        run: |
+          python - <<'PY'
+          import json, os, subprocess
+          from lab import images
+          for svc, digest in images.source_digests().items():
+              name = images.image_name(svc, os.environ["LAB_VERSION"])
+              out = subprocess.run(["docker", "image", "inspect", "--format", "{{json .Config.Labels}}", name],
+                                   check=True, capture_output=True, text=True).stdout
+              assert json.loads(out).get(images.LABEL) == digest, f"{name}: wrong {images.LABEL}"
+          print("source-digest labels OK")
+          PY
+      - name: Log in to GHCR
+        env:
+          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: printf '%s' "$REGISTRY_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+      - name: Push
+        run: |
+          docker compose push
+          newest=$(git tag --list 'v*' --sort=-v:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | head -n 1)
+          if [ "$newest" != "v$LAB_VERSION" ]; then
+            echo "not moving the latest tag: v$LAB_VERSION is not the newest release (${newest:-none})"
+            exit 0
+          fi
+          docker compose config --images | grep '^ghcr.io/' | while read -r image; do
+            docker tag "$image" "${image%:*}:latest"
+            docker push "${image%:*}:latest"
+          done
+      - name: Log out
+        if: always()
+        run: docker logout ghcr.io

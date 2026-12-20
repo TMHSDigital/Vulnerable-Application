@@ -1,0 +1,8 @@
+#!/bin/sh
+# Prints the operations notice board (maintenance windows, release notes).
+for f in /srv/ops/*.txt; do
+    [ -f "$f" ] || continue
+    echo "== ${f##*/}"
+    cat "$f"
+    echo
+done

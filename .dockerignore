@@ -1,0 +1,9 @@
+.venv
+.git
+.private
+.superpowers
+runtime
+node_modules
+answers/*
+!answers/schema
+**/__pycache__

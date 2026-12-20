@@ -1,0 +1,10 @@
+<%- include('partials/header', { title: 'My reviews' }) %>
+<h1>My reviews</h1>
+<% if (!reviews.length) { %><p>You have not reviewed anything yet.</p><% } %>
+<% reviews.forEach(function (r) { %>
+  <div class="review">
+    <p><strong><%= r.title %></strong> on <a href="/products/<%= r.product_id %>"><%= r.product %></a> <span class="muted">(<%= r.status %>)</span></p>
+    <div class="body"><%- r.body_html %></div>
+  </div>
+<% }) %>
+<%- include('partials/footer') %>

@@ -1,0 +1,19 @@
+<%- include('partials/header', { title: 'Search' }) %>
+<h1>Search</h1>
+<form action="/search" method="get" class="inline">
+  <input type="search" name="q" value="<%= q %>" aria-label="Search">
+  <button type="submit">Search</button>
+</form>
+<% if (message) { %><p class="notice"><%- message %></p><% } %>
+<% if (results.length) { %>
+<p><%= results.length %> result<%= results.length === 1 ? '' : 's' %></p>
+<table class="list">
+  <thead><tr><th>Product</th><th>Department</th><th>Price</th></tr></thead>
+  <tbody>
+  <% results.forEach(function (p) { %>
+    <tr><td><a href="/products/<%= p.id %>"><%= p.name %></a></td><td><%= p.category %></td><td><%= money(p.price_cents) %></td></tr>
+  <% }) %>
+  </tbody>
+</table>
+<% } %>
+<%- include('partials/footer') %>

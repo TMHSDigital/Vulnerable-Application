@@ -1,0 +1,11 @@
+id: EX-002
+title: Example vulnerability two
+service: demo
+cls: xss
+cwe: 79
+tier: 2
+locations:
+  - {type: port, service: demo, port: 8080, proto: tcp}
+proof:
+  kind: tripwire
+  ref: TRIP-EX-002

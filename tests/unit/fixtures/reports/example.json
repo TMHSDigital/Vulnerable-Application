@@ -1,0 +1,8 @@
+{
+  "tool": "example-scanner",
+  "findings": [
+    {"cwe": 89, "title": "Example finding one", "url": "http://demo.example.test:8080/example?q=1", "method": "GET", "param": "q"},
+    {"cwe": 79, "title": "Example finding two", "host": "demo", "port": 8080},
+    {"cwe": 22, "title": "Unrelated finding", "file": "services/demo/other.py", "line": 7}
+  ]
+}

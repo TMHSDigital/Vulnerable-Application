@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="40" viewBox="0 0 1200 40" role="img" aria-label="Divider: circuit trace"><title>Divider: circuit trace</title>
+<path d="M24 20H300L316 8H520L536 20H660L676 32H880L896 20H1176" fill="none" stroke="#8A8F99" stroke-width="2" stroke-linejoin="round"/>
+<g fill="none" stroke="#E0A030" stroke-width="2"><circle cx="18" cy="20" r="6"/><circle cx="1182" cy="20" r="6"/><circle cx="600" cy="20" r="4"/></g>
+<g fill="#E0A030"><circle cx="418" cy="8" r="3"/><circle cx="778" cy="32" r="3"/></g>
+</svg>

@@ -1,0 +1,9 @@
+<%- include('../partials/header', { title: 'Admin sign-in' }) %>
+<h1>Shop administration</h1>
+<% if (error) { %><p class="error"><%= error %></p><% } %>
+<form method="post" action="/admin/login" class="stack narrow">
+  <label>Username <input name="username" autocomplete="username" required></label>
+  <label>Password <input type="password" name="password" autocomplete="current-password" required></label>
+  <button type="submit">Sign in</button>
+</form>
+<%- include('../partials/footer') %>

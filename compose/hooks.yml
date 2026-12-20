@@ -1,0 +1,13 @@
+# Added by `lab up --test-hooks` only. Gives victims-ctl the control network so its
+# hook port can be published; without hooks it never joins control.
+services:
+  victims-ctl:
+    networks: [mgmt, victims-link, control]
+    ports:
+      - "${LAB_BIND:-127.0.0.1}:${LAB_HOOKS_PORT:-8098}:8098"
+    deploy:
+      resources:
+        limits:
+          pids: 64
+          memory: 64M
+          cpus: "0.25"

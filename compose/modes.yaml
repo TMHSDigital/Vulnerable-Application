@@ -1,0 +1,7 @@
+modes:
+  full:
+    profiles: [northgate]
+  northgate:
+    profiles: [northgate]
+  web:
+    profiles: [northgate]

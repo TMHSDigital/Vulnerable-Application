@@ -1,0 +1,28 @@
+<%- include('partials/header', { title: 'Basket' }) %>
+<h1>Your basket</h1>
+<% if (notice) { %><p class="notice"><%= notice %></p><% } %>
+<% if (!lines.length) { %>
+  <p>Your basket is empty. <a href="/products">Start shopping</a>.</p>
+<% } else { %>
+<table class="list">
+  <thead><tr><th>Product</th><th>Qty</th><th>Price</th><th>Total</th><th></th></tr></thead>
+  <tbody>
+  <% lines.forEach(function (l) { %>
+    <tr><td><a href="/products/<%= l.id %>"><%= l.name %></a></td><td><%= l.qty %></td><td><%= money(l.price_cents) %></td><td><%= money(l.total) %></td>
+      <td><form method="post" action="/cart/items/<%= l.id %>/remove"><button type="submit" class="link">Remove</button></form></td></tr>
+  <% }) %>
+  </tbody>
+</table>
+<p>Subtotal: <%= money(subtotal) %></p>
+<% coupons.forEach(function (c) { %>
+  <p>Code <code><%= c.entered %></code>: <%= c.percent %>% off (&minus;<%= money(c.cents) %>)</p>
+<% }) %>
+<p class="price">Total: <%= money(total) %></p>
+<form method="post" action="/cart/coupons" class="inline">
+  <input name="code" placeholder="Discount code" aria-label="Discount code">
+  <button type="submit">Apply</button>
+</form>
+<% if (coupons.length) { %><form method="post" action="/cart/coupons/clear"><button type="submit" class="link">Remove codes</button></form><% } %>
+<p><a class="button" href="/checkout">Checkout</a></p>
+<% } %>
+<%- include('partials/footer') %>

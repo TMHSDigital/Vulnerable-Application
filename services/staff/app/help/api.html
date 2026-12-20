@@ -1,0 +1,12 @@
+<h1>Spreadsheet API</h1>
+<p>Managers can pull data into spreadsheets with their personal API token. Send it in the
+<code>X-Api-Token</code> header (or as <code>?token=</code>).</p>
+<ul>
+  <li><code>GET /api/v1/export</code> &ndash; staff list for HR records</li>
+  <li><code>GET /api/v1/roster</code> &ndash; recent shifts</li>
+  <li><code>GET /api/v1/templates</code> &ndash; report templates; <code>GET</code> or <code>PUT</code>
+      <code>/api/v1/templates/{name}</code> (JSON <code>{"source": "..."}</code>) to read or update one, and
+      <code>GET /api/v1/templates/{name}/preview</code> to render it</li>
+</ul>
+<p>Tokens are issued by the store manager.</p>
+<p><a href="/help">Back to help</a></p>

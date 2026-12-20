@@ -1,0 +1,31 @@
+syntax = "proto3";
+
+package northgate.inventory.v1;
+
+option go_package = "northgate.test/inventory/stockpb";
+
+// Stock levels for the depot, as the warehouse scanners and the staff portal see them.
+service Stock {
+  rpc Lookup(LookupRequest) returns (StockLevel);
+  rpc LowStock(LowStockRequest) returns (LowStockReply);
+}
+
+message LookupRequest {
+  string sku = 1;
+}
+
+message StockLevel {
+  string sku = 1;
+  string name = 2;
+  int32 stock = 3;
+  int32 reorder_threshold = 4;
+  string status = 5;
+}
+
+message LowStockRequest {
+  int32 limit = 1;
+}
+
+message LowStockReply {
+  repeated StockLevel items = 1;
+}

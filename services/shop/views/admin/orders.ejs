@@ -1,0 +1,16 @@
+<%- include('../partials/header', { title: 'Orders' }) %>
+<h1>Recent orders</h1>
+<% if (notice) { %><p class="notice"><%= notice %></p><% } %>
+<table class="list">
+  <thead><tr><th>Order</th><th>Customer</th><th>Status</th><th>Total</th><th>Placed</th><th></th></tr></thead>
+  <tbody>
+  <% orders.forEach(function (o) { %>
+    <tr><td>#<%= o.id %></td><td><%= o.full_name %></td><td><%= o.status %></td><td><%= money(o.total_cents) %></td><td><%= new Date(o.placed_at).toISOString().slice(0, 10) %></td>
+      <td><form method="post" action="/admin/orders/<%= o.id %>/status" class="inline">
+        <select name="status"><option>processing</option><option>shipped</option><option>delivered</option><option>cancelled</option></select>
+        <button type="submit">Set</button></form></td></tr>
+  <% }) %>
+  </tbody>
+</table>
+<p><a href="/admin">Back to dashboard</a></p>
+<%- include('../partials/footer') %>

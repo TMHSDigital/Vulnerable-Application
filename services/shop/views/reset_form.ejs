@@ -1,0 +1,12 @@
+<%- include('partials/header', { title: 'Choose a new password' }) %>
+<h1>Choose a new password</h1>
+<% if (!valid) { %>
+  <p class="error">This reset link has expired or has already been used. <a href="/reset">Request a new one</a>.</p>
+<% } else { %>
+  <% if (error) { %><p class="error"><%= error %></p><% } %>
+  <form method="post" action="/reset/<%= token %>" class="stack narrow">
+    <label>New password <input type="password" name="password" minlength="8" required></label>
+    <button type="submit">Save password</button>
+  </form>
+<% } %>
+<%- include('partials/footer') %>

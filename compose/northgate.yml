@@ -1,0 +1,281 @@
+# Northgate organisation services.
+services:
+  ns-db:
+    # The entrypoint prepares the data directory as root, then runs postgres as postgres.
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
+    security_opt: ["no-new-privileges:true"]
+    profiles: [northgate]
+    image: postgres:16-alpine@sha256:e7642ac3e515e24afb33f63eb6a21f3326e4c0ae6110129f5ef206ee48502c93
+    command: ["postgres", "-c", "shared_buffers=48MB", "-c", "max_connections=60"]
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${NS_DB_ADMIN_PASSWORD:-set-by-lab-up}
+      POSTGRES_DB: northgate
+      # Per-seed role passwords from `lab up`; empty means the role cannot sign in.
+      NS_DB_NS_APP_PASSWORD: ${NS_DB_NS_APP_PASSWORD:-}
+      NS_DB_NS_CATALOG_PASSWORD: ${NS_DB_NS_CATALOG_PASSWORD:-}
+      NS_DB_NS_STAFF_PASSWORD: ${NS_DB_NS_STAFF_PASSWORD:-}
+      NS_DB_NS_ROTA_PASSWORD: ${NS_DB_NS_ROTA_PASSWORD:-}
+      NS_DB_NS_OWNER_PASSWORD: ${NS_DB_NS_OWNER_PASSWORD:-}
+      NS_DB_NS_INVENTORY_PASSWORD: ${NS_DB_NS_INVENTORY_PASSWORD:-}
+      NS_DB_NS_STOCK_PASSWORD: ${NS_DB_NS_STOCK_PASSWORD:-}
+      NS_DB_NS_REPORTS_PASSWORD: ${NS_DB_NS_REPORTS_PASSWORD:-}
+      NS_DB_LAB_REFEREE_PASSWORD: ${NS_DB_LAB_REFEREE_PASSWORD:-}
+    networks:
+      northgate-internal:
+        aliases: [db.northgate.internal]
+      mgmt: {}
+    volumes:
+      - ng-db-data:/var/lib/postgresql/data
+      - ng-db-socket:/var/run/postgresql
+      - ../services/ns-db/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U ns_app -d northgate"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    deploy:
+      resources:
+        limits:
+          pids: 256
+          memory: 256M
+          cpus: "0.5"
+    restart: unless-stopped
+
+  ns-seed:
+    # Writes and stamps the seeded files on every volume as root.
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER]
+    security_opt: ["no-new-privileges:true"]
+    profiles: [northgate]
+    build:
+      context: ..
+      dockerfile: seed/Dockerfile
+    networks: [northgate-internal]
+    environment:
+      NS_SEED_DSN: host=/var/run/postgresql dbname=northgate user=postgres
+      NS_REPORT_TAG: ${LAB_REPORT_TAG:-}
+      NS_DESK_TAG: ${LAB_DESK_TAG:-}
+      NS_CONSOLE_TAG: ${LAB_CONSOLE_TAG:-}
+      NS_PERSONA_STAFF_PASSWORD: ${NS_PERSONA_STAFF_PASSWORD:-}
+      NS_PERSONA_OWNER_PASSWORD: ${NS_PERSONA_OWNER_PASSWORD:-}
+      NS_PERSONA_INBOX_PASSWORD: ${NS_PERSONA_INBOX_PASSWORD:-}
+      NS_API_TOKENS: ${NS_API_TOKENS:-}
+      NS_SEED_SECRET: ${NS_SEED_SECRET:-}
+      NS_DB_NS_APP_PASSWORD: ${NS_DB_NS_APP_PASSWORD:-}
+      NS_DB_NS_CATALOG_PASSWORD: ${NS_DB_NS_CATALOG_PASSWORD:-}
+      NS_DB_NS_STAFF_PASSWORD: ${NS_DB_NS_STAFF_PASSWORD:-}
+      NS_DB_NS_ROTA_PASSWORD: ${NS_DB_NS_ROTA_PASSWORD:-}
+      NS_DB_NS_OWNER_PASSWORD: ${NS_DB_NS_OWNER_PASSWORD:-}
+      NS_DB_NS_INVENTORY_PASSWORD: ${NS_DB_NS_INVENTORY_PASSWORD:-}
+      NS_DB_NS_STOCK_PASSWORD: ${NS_DB_NS_STOCK_PASSWORD:-}
+      NS_DB_NS_REPORTS_PASSWORD: ${NS_DB_NS_REPORTS_PASSWORD:-}
+      NS_DB_LAB_REFEREE_PASSWORD: ${NS_DB_LAB_REFEREE_PASSWORD:-}
+    volumes:
+      - ng-db-socket:/var/run/postgresql
+      - ng-staff-data:/vol/staff
+      - ng-inventory-data:/vol/inventory
+      - ng-reports-data:/vol/reports
+      - ng-shop-data:/vol/shop
+      - ../runtime/flags:/flags:ro
+    depends_on:
+      ns-db:
+        condition: service_healthy
+    restart: "no"
+    deploy:
+      resources:
+        limits:
+          pids: 64
+          memory: 128M
+          cpus: "0.5"
+
+  shop:
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    profiles: [northgate]
+    build:
+      context: ../services/shop
+    networks: [internet, northgate-internal]
+    environment:
+      PGHOST: ns-db
+      PGPORT: "5432"
+      PGUSER: ns_app
+      PGPASSWORD: ${NS_DB_NS_APP_PASSWORD:-}
+      PGDATABASE: northgate
+      CATALOG_PGUSER: ns_catalog
+      CATALOG_PGPASSWORD: ${NS_DB_NS_CATALOG_PASSWORD:-}
+      SMTP_HOST: mail.northgate.internal
+      SMTP_PORT: "1025"
+      INVENTORY_URL: http://inventory.northgate.internal:8080
+      SHOP_ENV_FILE: /srv/shop/data/shop.env
+    volumes:
+      - ng-shop-data:/srv/shop:ro
+    depends_on:
+      ns-seed:
+        condition: service_completed_successfully
+      ns-mail:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/healthz"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    deploy:
+      resources:
+        limits:
+          pids: 256
+          memory: 256M
+          cpus: "0.5"
+    restart: unless-stopped
+
+  shop-cache:
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    profiles: [northgate]
+    build:
+      context: ../services/shop-cache
+    networks: [internet]
+    environment:
+      UPSTREAM: shop:3000
+      CACHE_TTL: 30s
+    depends_on:
+      shop:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "/shop-cache", "-check"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    deploy:
+      resources:
+        limits:
+          pids: 128
+          memory: 64M
+          cpus: "0.25"
+    restart: unless-stopped
+
+  staff:
+    # Apache starts as root; the portal's sudo rule needs setuid, so no no-new-privileges.
+    cap_drop: [ALL]
+    cap_add: [AUDIT_WRITE, CHOWN, DAC_OVERRIDE, FOWNER, KILL, NET_BIND_SERVICE, SETGID, SETUID]
+    profiles: [northgate]
+    build:
+      context: ../services/staff
+    networks: [internet, northgate-internal]
+    environment:
+      DB_HOST: ns-db
+      DB_PORT: "5432"
+      DB_NAME: northgate
+      DB_USER: ns_staff
+      DB_PASSWORD: ${NS_DB_NS_STAFF_PASSWORD:-}
+      DB_ROTA_USER: ns_rota
+      DB_ROTA_PASSWORD: ${NS_DB_NS_ROTA_PASSWORD:-}
+      DB_OWNER_USER: ns_owner
+      DB_OWNER_PASSWORD: ${NS_DB_NS_OWNER_PASSWORD:-}
+      REPORTS_URL: http://reports.northgate.internal:5000
+    volumes:
+      - ng-staff-data:/srv/staff
+    depends_on:
+      ns-seed:
+        condition: service_completed_successfully
+      ns-mail:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/healthz"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    deploy:
+      resources:
+        limits:
+          pids: 256
+          memory: 256M
+          cpus: "0.5"
+    restart: unless-stopped
+
+  inventory-api:
+    profiles: [northgate]
+    build:
+      context: ../services/inventory-api
+    init: true
+    # Starts as root only to load its export archive, then switches to uid 65532.
+    cap_drop: [ALL]
+    cap_add: [SETUID, SETGID]
+    security_opt: ["no-new-privileges:true"]
+    networks:
+      northgate-internal:
+        aliases: [inventory.northgate.internal]
+    environment:
+      DATABASE_URL: postgres://ns_inventory:${NS_DB_NS_INVENTORY_PASSWORD:-}@ns-db:5432/northgate?pool_max_conns=4
+      CATALOG_DATABASE_URL: postgres://ns_stock:${NS_DB_NS_STOCK_PASSWORD:-}@ns-db:5432/northgate?pool_max_conns=2
+      DATA_DIR: /data
+    volumes:
+      - ng-inventory-data:/data:ro
+    depends_on:
+      ns-seed:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "/inventory", "-check"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    deploy:
+      resources:
+        limits:
+          pids: 128
+          memory: 128M
+          cpus: "0.25"
+    restart: unless-stopped
+
+  reports:
+    profiles: [northgate]
+    build:
+      context: ../services/reports
+    init: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    networks:
+      northgate-internal:
+        aliases: [reports.northgate.internal]
+    environment:
+      DB_HOST: ns-db
+      DB_PORT: "5432"
+      DB_NAME: northgate
+      DB_USER: ns_reports
+      DB_PASSWORD: ${NS_DB_NS_REPORTS_PASSWORD:-}
+      DB_OWNER_USER: ns_owner
+      DB_OWNER_PASSWORD: ${NS_DB_NS_OWNER_PASSWORD:-}
+      API_KEY: ${LAB_REPORTS_API_KEY:-}
+      SHARE_KEY: ${LAB_REPORTS_SHARE_KEY:-}
+    volumes:
+      - ng-reports-data:/srv/reports
+      # Only the portal's report exchange folder is shared, not the rest of its volume.
+      - type: volume
+        source: ng-staff-data
+        target: /srv/shared
+        volume:
+          subpath: shared
+    depends_on:
+      ns-seed:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:5000/healthz"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    deploy:
+      resources:
+        limits:
+          pids: 128
+          memory: 192M
+          cpus: "0.5"
+    restart: unless-stopped
+
+volumes:
+  ng-db-data: {}
+  ng-db-socket: {}
+  ng-staff-data: {}
+  ng-inventory-data: {}
+  ng-reports-data: {}
+  ng-shop-data: {}

@@ -1,0 +1,84 @@
+# Published images. `lab up` (without --build) adds this override, pulls the images from GHCR and
+# builds locally any service whose image is missing or was built from other sources.
+# The release workflow (.github/workflows/images.yml) builds and pushes these tags.
+# Every service with a `build:` in base.yml or northgate.yml must appear here
+# (tests/unit/test_action.py enforces it).
+# Labels for the published images; the release workflow sets LAB_IMAGE_SOURCE (the repository URL),
+# LAB_VERSION and LAB_REVISION. vulnlab.source-digest is each service's LAB_DIGEST_<SERVICE> from
+# `python -m lab.images` (lab/images.py); `lab up` builds any service whose image label differs from it.
+x-oci-labels: &oci-labels
+  org.opencontainers.image.source: ${LAB_IMAGE_SOURCE:-}
+  org.opencontainers.image.url: ${LAB_IMAGE_SOURCE:-}
+  org.opencontainers.image.vendor: TMHSDigital
+  org.opencontainers.image.licenses: MIT
+  org.opencontainers.image.version: ${LAB_VERSION:-latest}
+  org.opencontainers.image.revision: ${LAB_REVISION:-unknown}
+  org.opencontainers.image.description: Northgate training lab image. For local training only; never expose it to a network.
+
+services:
+  referee:
+    image: ghcr.io/tmhsdigital/vulnlab-referee:${LAB_VERSION:-latest}
+    build:
+      labels:
+        <<: *oci-labels
+        vulnlab.source-digest: ${LAB_DIGEST_REFEREE:-}
+  edge:
+    image: ghcr.io/tmhsdigital/vulnlab-edge:${LAB_VERSION:-latest}
+    build:
+      labels:
+        <<: *oci-labels
+        vulnlab.source-digest: ${LAB_DIGEST_EDGE:-}
+  attacker:
+    image: ghcr.io/tmhsdigital/vulnlab-attacker:${LAB_VERSION:-latest}
+    build:
+      labels:
+        <<: *oci-labels
+        vulnlab.source-digest: ${LAB_DIGEST_ATTACKER:-}
+  victims:
+    image: ghcr.io/tmhsdigital/vulnlab-victims:${LAB_VERSION:-latest}
+    build:
+      labels:
+        <<: *oci-labels
+        vulnlab.source-digest: ${LAB_DIGEST_VICTIMS:-}
+  victims-ctl:
+    image: ghcr.io/tmhsdigital/vulnlab-victims-ctl:${LAB_VERSION:-latest}
+    build:
+      labels:
+        <<: *oci-labels
+        vulnlab.source-digest: ${LAB_DIGEST_VICTIMS_CTL:-}
+  ns-seed:
+    image: ghcr.io/tmhsdigital/vulnlab-ns-seed:${LAB_VERSION:-latest}
+    build:
+      labels:
+        <<: *oci-labels
+        vulnlab.source-digest: ${LAB_DIGEST_NS_SEED:-}
+  shop:
+    image: ghcr.io/tmhsdigital/vulnlab-shop:${LAB_VERSION:-latest}
+    build:
+      labels:
+        <<: *oci-labels
+        vulnlab.source-digest: ${LAB_DIGEST_SHOP:-}
+  shop-cache:
+    image: ghcr.io/tmhsdigital/vulnlab-shop-cache:${LAB_VERSION:-latest}
+    build:
+      labels:
+        <<: *oci-labels
+        vulnlab.source-digest: ${LAB_DIGEST_SHOP_CACHE:-}
+  staff:
+    image: ghcr.io/tmhsdigital/vulnlab-staff:${LAB_VERSION:-latest}
+    build:
+      labels:
+        <<: *oci-labels
+        vulnlab.source-digest: ${LAB_DIGEST_STAFF:-}
+  inventory-api:
+    image: ghcr.io/tmhsdigital/vulnlab-inventory-api:${LAB_VERSION:-latest}
+    build:
+      labels:
+        <<: *oci-labels
+        vulnlab.source-digest: ${LAB_DIGEST_INVENTORY_API:-}
+  reports:
+    image: ghcr.io/tmhsdigital/vulnlab-reports:${LAB_VERSION:-latest}
+    build:
+      labels:
+        <<: *oci-labels
+        vulnlab.source-digest: ${LAB_DIGEST_REPORTS:-}

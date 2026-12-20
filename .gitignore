@@ -1,0 +1,29 @@
+# Spoilers: plaintext answer material never enters git (only answers.enc / walkthroughs.enc do)
+.private/
+answers/vulns/
+answers/chains/
+answers/objectives/
+answers/exploits/
+answers/tripwires/
+walkthroughs/
+
+# Per-run state (flag seed, generated per-service flag files)
+runtime/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+.pytest_cache/
+
+# Node / Go / PHP build output
+node_modules/
+services/*/bin/
+services/*/vendor/
+
+# Score reports
+*.score.json
+
+# Build-orchestration scratch
+.superpowers/

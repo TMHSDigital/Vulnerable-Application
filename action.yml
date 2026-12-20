@@ -1,0 +1,77 @@
+name: Vulnerable lab
+description: Start the intentionally vulnerable training lab on the runner, so a scanner can be tested and scored against it.
+author: TMHSDigital
+branding:
+  icon: target
+  color: red
+
+inputs:
+  mode:
+    description: "Lab mode: full, northgate, web, \"target <service>\" or \"vuln <id>\"."
+    required: false
+    default: web
+  version:
+    description: >-
+      Tag of the published images. `latest` means the version of this action's own checkout (the lab CLI's
+      version), not the registry's newest. Any image that does not match this checkout is built locally.
+    required: false
+    default: latest
+  test-hooks:
+    description: Start the lab with test hooks (publishes the hooks port).
+    required: false
+    default: "false"
+  attacker:
+    description: Also start the attacker container.
+    required: false
+    default: "false"
+
+outputs:
+  http-port:
+    description: Host port of the lab's HTTP entry point (on 127.0.0.1).
+    value: ${{ steps.up.outputs.http-port }}
+  referee-url:
+    description: URL of the referee API (progress and flag submission).
+    value: ${{ steps.up.outputs.referee-url }}
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      with:
+        python-version: "3.12"
+    - name: Install the lab CLI
+      shell: bash
+      # Editable install: the CLI finds the compose files and the sealed answer key next to it.
+      run: python -m pip install --disable-pip-version-check -e "$GITHUB_ACTION_PATH"
+    - name: Start the lab
+      id: up
+      shell: bash
+      env:
+        INPUT_MODE: ${{ inputs.mode }}
+        INPUT_TEST_HOOKS: ${{ inputs.test-hooks }}
+        INPUT_ATTACKER: ${{ inputs.attacker }}
+        LAB_VERSION: ${{ inputs.version }}
+      run: |
+        set -euo pipefail
+        if ! printf '%s' "$INPUT_MODE" | grep -Eq '^[A-Za-z0-9][A-Za-z0-9._-]*( [A-Za-z0-9][A-Za-z0-9._-]*)?$'; then
+          echo "::error::mode must be a mode name, optionally followed by one argument"
+          exit 1
+        fi
+        if ! printf '%s' "$LAB_VERSION" | grep -Eq '^[A-Za-z0-9._-]+$'; then
+          echo "::error::version must be an image tag"
+          exit 1
+        fi
+        flags=()
+        for pair in "test-hooks:$INPUT_TEST_HOOKS" "attacker:$INPUT_ATTACKER"; do
+          case "${pair#*:}" in
+            true) flags+=("--${pair%%:*}") ;;
+            false) ;;
+            *) echo "::error::input ${pair%%:*} must be true or false"; exit 1 ;;
+          esac
+        done
+        read -r -a mode_args <<< "$INPUT_MODE"
+        # `--` ends the options: the mode words are never read as flags.
+        lab --yes up "${flags[@]}" -- "${mode_args[@]}"
+        port="${LAB_HTTP_PORT:-80}"
+        echo "http-port=$port" >> "$GITHUB_OUTPUT"
+        echo "referee-url=http://127.0.0.1:${LAB_REFEREE_PORT:-8099}" >> "$GITHUB_OUTPUT"

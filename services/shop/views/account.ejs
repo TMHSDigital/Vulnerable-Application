@@ -1,0 +1,42 @@
+<%- include('partials/header', { title: 'My account' }) %>
+<h1>My account</h1>
+<% if (welcome) { %><p class="notice">Welcome to Northgate! Your welcome gift card is below.</p><% } %>
+<% if (notice) { %><p class="notice"><%= notice %></p><% } %>
+<% if (!account || !account.id) { %>
+  <p>Signed in as <strong><%= user.username %></strong>. This account has no customer profile.</p>
+<% } else { %>
+<section class="panel">
+  <h2>Profile</h2>
+  <dl>
+    <dt>Name</dt><dd><%= account.fullName %></dd>
+    <dt>Username</dt><dd><%= account.username %></dd>
+    <dt>Email</dt><dd><%= account.email %></dd>
+    <dt>Phone</dt><dd><%= account.phone || '-' %></dd>
+    <dt>City</dt><dd><%= account.city || '-' %></dd>
+    <dt>Loyalty tier</dt><dd><%= account.loyaltyTier %> &middot; <a href="/account/perks">see your perks</a></dd>
+    <dt>Store credit</dt><dd><%= money(account.storeCredit || 0) %></dd>
+    <% if (account.profileNote) { %><dt>Account notes</dt><dd><%= account.profileNote %></dd><% } %>
+  </dl>
+</section>
+<section class="panel">
+  <h2>Gift cards</h2>
+  <% cards.forEach(function (c) { %>
+    <p><code><%= c.code %></code> &middot; <%= money(c.balance_cents) %> of <%= money(c.initial_cents) %> left</p>
+  <% }) %>
+  <form method="post" action="/account/giftcard" class="inline">
+    <input name="code" placeholder="GC-XXXX-XXXX" aria-label="Gift card code" required>
+    <button type="submit">Add to store credit</button>
+  </form>
+</section>
+<section class="panel">
+  <h2>Orders</h2>
+  <% if (!orders.length) { %><p>No orders yet.</p><% } %>
+  <table class="list">
+  <% orders.forEach(function (o) { %>
+    <tr><td>#<%= o.id %></td><td><%= o.status %></td><td><%= money(o.total_cents) %></td><td><%= new Date(o.placed_at).toISOString().slice(0, 10) %></td></tr>
+  <% }) %>
+  </table>
+</section>
+<p><a href="/account/reviews">My reviews</a> &middot; <a href="/account/wishlist">Wishlist</a></p>
+<% } %>
+<%- include('partials/footer') %>

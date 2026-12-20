@@ -1,0 +1,15 @@
+<%- include('../partials/header', { title: 'Admin' }) %>
+<h1>Dashboard</h1>
+<ul class="grid stats">
+  <li class="card"><strong><%= stats.orders %></strong><span class="muted">orders</span></li>
+  <li class="card"><strong><%= stats.open %></strong><span class="muted">awaiting dispatch</span></li>
+  <li class="card"><strong><%= money(stats.revenue) %></strong><span class="muted">revenue</span></li>
+  <li class="card"><strong><%= customers %></strong><span class="muted">customers</span></li>
+</ul>
+<h2>Notes</h2>
+<% notes.forEach(function (n) { %>
+  <div class="card wide"><p><strong><%= n.title %></strong> <span class="muted"><%= new Date(n.posted_at).toISOString().slice(0, 10) %></span></p><p><%= n.body %></p></div>
+<% }) %>
+<p><a href="/admin/orders">Recent orders</a></p>
+<form method="post" action="/admin/logout"><button type="submit" class="link">Sign out</button></form>
+<%- include('../partials/footer') %>

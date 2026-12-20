@@ -1,0 +1,12 @@
+# CWE ids considered the same family when scoring a finding against a planted vuln.
+groups:
+  injection: [89, 564, 943, 90, 643]
+  xss: [79, 80, 83, 87]
+  path: [22, 23, 35, 73]
+  authz: [639, 285, 862, 863, 284]
+  authn: [287, 306, 1392, 798, 521, 307]
+  deser: [502]
+  crypto: [327, 328, 347, 649, 208, 1240]
+  ssrf: [918]
+  request: [444, 349, 436]
+  logic: [840, 841, 362, 190, 915]

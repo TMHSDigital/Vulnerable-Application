@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "vuln.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "title", "service", "cls", "cwe", "tier", "locations", "proof"],
+  "properties": {
+    "id": {"type": "string", "minLength": 1},
+    "title": {"type": "string", "minLength": 1},
+    "service": {"type": "string", "minLength": 1},
+    "cls": {"type": "string", "minLength": 1},
+    "cwe": {"type": "integer", "minimum": 1},
+    "tier": {"type": "integer", "minimum": 1, "maximum": 5},
+    "locations": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "oneOf": [
+          {
+            "type": "object", "additionalProperties": false,
+            "required": ["type", "host", "method", "path"],
+            "properties": {
+              "type": {"const": "http"},
+              "host": {"type": "string"},
+              "method": {"type": "string"},
+              "path": {"type": "string"},
+              "param": {"type": ["string", "null"]}
+            }
+          },
+          {
+            "type": "object", "additionalProperties": false,
+            "required": ["type", "path", "start", "end"],
+            "properties": {
+              "type": {"const": "file"},
+              "path": {"type": "string"},
+              "start": {"type": "integer", "minimum": 1},
+              "end": {"type": "integer", "minimum": 1}
+            }
+          },
+          {
+            "type": "object", "additionalProperties": false,
+            "required": ["type", "service", "port", "proto"],
+            "properties": {
+              "type": {"const": "port"},
+              "service": {"type": "string"},
+              "port": {"type": "integer", "minimum": 1, "maximum": 65535},
+              "proto": {"enum": ["tcp", "udp"]}
+            }
+          }
+        ]
+      }
+    },
+    "requires_mode": {"type": "array", "items": {"enum": ["full", "northgate", "web", "target", "vuln"]}},
+    "placements": {"type": "array", "items": {"enum": ["host", "attacker", "attached", "internal"]}},
+    "decoy": {"type": "boolean"},
+    "proof": {"$ref": "#/$defs/proof"},
+    "requires_services": {"type": "array", "items": {"type": "string"}},
+    "hints": {"type": "array", "items": {"type": "string"}}
+  },
+  "$defs": {
+    "proof": {
+      "type": "object", "additionalProperties": false,
+      "required": ["kind"],
+      "properties": {
+        "kind": {"enum": ["flag", "tripwire", "none"]},
+        "ref": {"type": ["string", "null"]},
+        "service": {"type": ["string", "null"]},
+        "placement_hint": {"type": ["string", "null"]}
+      }
+    }
+  }
+}

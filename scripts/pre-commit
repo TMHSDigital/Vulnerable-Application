@@ -1,0 +1,4 @@
+#!/bin/sh
+# Blocks plaintext answer material and spoiler words. Enable with:
+#   git config core.hooksPath scripts
+exec "${PYTHON:-python}" -m lab.precommit "$@"

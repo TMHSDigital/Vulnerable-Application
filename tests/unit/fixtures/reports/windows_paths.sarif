@@ -1,0 +1,27 @@
+{
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {"driver": {"name": "example-scanner", "rules": [{"id": "CWE-89"}]}},
+      "originalUriBaseIds": {"SRCROOT": {"uri": "file:///E:/Work/Vulnerable-Application/"}},
+      "results": [
+        {
+          "ruleId": "CWE-89",
+          "message": {"text": "Backslash path"},
+          "locations": [{"physicalLocation": {"artifactLocation": {"uri": "E:\\Work\\Vulnerable-Application\\Services\\demo\\app.py"}, "region": {"startLine": 10}}}]
+        }
+      ]
+    },
+    {
+      "tool": {"driver": {"name": "example-scanner-2"}},
+      "originalUriBaseIds": {"SRCROOT": {"uri": "file:///E:/Work/My%20Repos/Vulnerable-Application/"}},
+      "results": [
+        {
+          "ruleId": "CWE-79",
+          "message": {"text": "Relative to base"},
+          "locations": [{"physicalLocation": {"artifactLocation": {"uri": "services/demo/app.py", "uriBaseId": "SRCROOT"}, "region": {"startLine": 12}}}]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+id: C-EX-01
+title: Example chain
+tier: 3
+steps:
+  - {vuln_id: EX-001, required: true}
+  - {vuln_id: EX-002, required: false}
+objective: OBJ-EX
+requires_mode: [full]

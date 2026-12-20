@@ -1,0 +1,10 @@
+public:
+  shop.northgate.test: shop
+  staff.northgate.test: staff
+internal:
+  inventory.northgate.internal: inventory-api
+  reports.northgate.internal: reports
+  mail.northgate.internal: ns-mail
+  db.northgate.internal: ns-db
+attacker:
+  attacker.test: attacker

@@ -1,0 +1,12 @@
+<%- include('partials/header', { title: 'Create an account' }) %>
+<h1>Create an account</h1>
+<p>New customers get a &pound;5 welcome gift card.</p>
+<% if (error) { %><p class="error"><%= error %></p><% } %>
+<form method="post" action="/register" class="stack narrow">
+  <label>Username <input name="username" value="<%= form.username || '' %>" required></label>
+  <label>Full name <input name="full_name" value="<%= form.fullName || '' %>" required></label>
+  <label>Email <input type="email" name="email" value="<%= form.email || '' %>" required></label>
+  <label>Password <input type="password" name="password" minlength="8" required></label>
+  <button type="submit">Create account</button>
+</form>
+<%- include('partials/footer') %>

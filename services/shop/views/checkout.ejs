@@ -1,0 +1,21 @@
+<%- include('partials/header', { title: 'Checkout' }) %>
+<h1>Checkout</h1>
+<% if (!lines.length) { %>
+  <p>Your basket is empty.</p>
+<% } else { %>
+<table class="list" id="checkout-lines">
+  <% lines.forEach(function (l) { %>
+    <tr data-product="<%= l.id %>" data-qty="<%= l.qty %>" data-price="<%= l.price_cents %>"><td><%= l.name %></td><td>&times; <%= l.qty %></td><td><%= money(l.total) %></td></tr>
+  <% }) %>
+</table>
+<p>Discounts: &minus;<%= money(discount) %></p>
+<p class="price">To pay: <%= money(total) %></p>
+<form id="checkout-form" class="stack narrow">
+  <label>Delivery note <textarea name="note" rows="2" maxlength="500"></textarea></label>
+  <% if (credit > 0) { %><label><input type="checkbox" name="use_credit" checked> Use my store credit (<%= money(credit) %>)</label><% } %>
+  <button type="submit">Place order</button>
+  <p class="error" id="checkout-error" hidden></p>
+</form>
+<script src="<%= assetBase %>/static/js/checkout.js" defer></script>
+<% } %>
+<%- include('partials/footer') %>

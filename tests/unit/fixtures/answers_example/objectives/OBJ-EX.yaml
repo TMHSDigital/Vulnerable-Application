@@ -1,0 +1,7 @@
+id: OBJ-EX
+org: demo-org
+title: Example objective
+proof:
+  kind: flag
+  ref: FLAG-OBJ-EX
+  service: demo

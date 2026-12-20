@@ -1,0 +1,104 @@
+# Unit tests and the whole-estate check. Runs without secrets: the token is read-only and no
+# untrusted event data is interpolated into any script.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  # Superseded pull request runs are cancelled; every push to main is verified.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.13"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install
+        run: python -m pip install -e ".[dev]"
+      - name: Unit tests
+        run: python -m pytest tests/unit -q -W error
+      - name: Spoiler and answer-material guard
+        run: scripts/pre-commit --all
+
+  live:
+    # Builds every image from this checkout, boots the web profile with the test hooks and the
+    # attacker container, and runs the live and exploit suites (scripts/verify-all.sh).
+    needs: unit
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      PYTHON: python
+      # The exploit suite prints only pass/fail/skip counts to this public log (scripts/verify-all.sh);
+      # its full output goes to runtime/exploits-detail.txt, uploaded below with a short retention.
+      PYTEST_ADDOPTS: --tb=line
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: python -m pip install -e ".[dev]"
+      - name: Docker versions (Engine 26+ and Compose 2.23+ needed)
+        run: |
+          docker version
+          docker compose version
+          python -c "from lab import docker; e, c = docker.check_versions(); print(f'Docker Engine {e}, Compose {c}: OK')"
+      - name: Unlock the answer key
+        run: lab unlock
+      - name: Whole-estate check
+        env:
+          LAB_KEEP_UP: "1"
+        run: scripts/verify-all.sh --build
+      - name: Lab status
+        if: always()
+        run: |
+          mkdir -p runtime
+          lab status > runtime/lab-status.txt 2>&1 || true
+          cat runtime/lab-status.txt
+      - name: Boot time
+        if: always()
+        run: |
+          if [ ! -f runtime/boot_seconds ]; then
+            echo "no boot time recorded"
+            exit 0
+          fi
+          seconds=$(cat runtime/boot_seconds)
+          echo "boot seconds: $seconds" | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ "$seconds" -gt 300 ]; then
+            echo "::warning::boot took ${seconds}s; the 300 s target is for pulled images and this run built them"
+          fi
+      # The exploit suite's detail (runtime/exploits-detail.txt, exploits.xml) never leaves the runner:
+      # this public repo's CI publishes its counts only.
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: live-results
+          path: |
+            runtime/boot_seconds
+            runtime/lab-status.txt
+          retention-days: 7
+          if-no-files-found: warn
+      - name: Stop the lab
+        if: always()
+        run: lab down || true
